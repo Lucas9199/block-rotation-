@@ -10,7 +10,11 @@
     "FakeSpawnerCullingMixin",
     "FakeMobNoHitMixin",
     "SpawnerClickMixin",
-    "ElytraDisguiseMixin"
+    "ElytraDisguiseMixin",
+    "ArmorFeatureSwapMixin",
+    "ElytraFeatureSwapMixin",
+    "CapeFeatureSwapMixin",
+    "DisguiseRarityMixin"
   ],
   "injectors": {
     "defaultRequire": 1

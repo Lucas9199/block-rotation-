@@ -60,6 +60,7 @@ public class BlockRotationClient implements ClientModInitializer {
                 FabricLoader.getInstance().getModContainer("blockrotation").orElseThrow(),
                 Text.literal("BlockRotation"), ResourcePackActivationType.DEFAULT_ENABLED);
 
+        loadEnabled();
         toggleKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.blockrotation.toggle",
                 InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN,
                 KeyBinding.Category.create(Identifier.of("blockrotation", "main"))));
@@ -83,9 +84,11 @@ public class BlockRotationClient implements ClientModInitializer {
         });
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            if (!synced) {                     // first tick: make the pack match the saved on/off setting
+                synced = true;
+                applyPack(client);
+            }
             while (toggleKey.wasPressed()) toggle(client);
-            String pack = packId(client);
-            BlockRotation.enabled = pack == null || client.getResourcePackManager().getEnabledIds().contains(pack);
             if (!BlockRotation.enabled && client.currentScreen instanceof FakeSpawnerScreen screen) screen.close();
             SpawnerManager.tick(client);
             if (client.currentScreen instanceof FakeSpawnerScreen screen) screen.refresh();
@@ -115,24 +118,66 @@ public class BlockRotationClient implements ClientModInitializer {
                     .executes(BlockRotationClient::setMob))));
     }
 
+    private static boolean synced;
+
+    /** The built-in "visuals" pack (textures, item looks, names). */
     private static String packId(MinecraftClient client) {
         for (ResourcePackProfile p : client.getResourcePackManager().getProfiles()) {
-            if (p.getId().contains("blockrotation")) return p.getId();
+            String id = p.getId();
+            if (id.equals("blockrotation:visuals")) return id;
         }
+        for (ResourcePackProfile p : client.getResourcePackManager().getProfiles()) {
+            String id = p.getId();
+            if (id.contains("blockrotation") && id.contains("visuals")) return id;
+        }
+        StringBuilder all = new StringBuilder();
+        for (ResourcePackProfile p : client.getResourcePackManager().getProfiles()) all.append(p.getId()).append(", ");
+        LOGGER.warn("BlockRotation visuals pack not found. Packs: {}", all);
         return null;
     }
 
-    /** Switches the visuals pack (and with it every BlockRotation feature) on or off. */
-    private static void toggle(MinecraftClient client) {
+    /** Turns the visuals pack on/off to match BlockRotation.enabled, reloading only if it changed. */
+    private static void applyPack(MinecraftClient client) {
         String pack = packId(client);
         if (pack == null) return;
         ResourcePackManager manager = client.getResourcePackManager();
-        boolean turnOn = !manager.getEnabledIds().contains(pack);
-        if (turnOn) manager.enable(pack);
+        boolean isOn = manager.getEnabledIds().contains(pack);
+        if (isOn == BlockRotation.enabled) return;
+        if (BlockRotation.enabled) manager.enable(pack);
         else manager.disable(pack);
-        client.options.refreshResourcePacks(manager); // saves the choice and reloads textures
-        noticeOn = turnOn;
+        client.options.refreshResourcePacks(manager); // saves the pack list and reloads textures
+    }
+
+    /** Switches every BlockRotation feature (and its visuals pack) on or off. */
+    private static void toggle(MinecraftClient client) {
+        BlockRotation.enabled = !BlockRotation.enabled;
+        saveEnabled();
+        applyPack(client);
+        if (client.worldRenderer != null) client.worldRenderer.reload(); // redraw blocks right away
+        noticeOn = BlockRotation.enabled;
         noticeUntil = System.currentTimeMillis() + NOTICE_MILLIS;
+    }
+
+    private static java.nio.file.Path settingsFile() {
+        return FabricLoader.getInstance().getConfigDir().resolve("blockrotation.txt");
+    }
+
+    private static void loadEnabled() {
+        try {
+            if (java.nio.file.Files.exists(settingsFile())) {
+                BlockRotation.enabled = !java.nio.file.Files.readString(settingsFile()).trim().equals("enabled=false");
+            }
+        } catch (Exception ex) {
+            LOGGER.warn("Could not read blockrotation.txt", ex);
+        }
+    }
+
+    private static void saveEnabled() {
+        try {
+            java.nio.file.Files.writeString(settingsFile(), "enabled=" + BlockRotation.enabled);
+        } catch (Exception ex) {
+            LOGGER.warn("Could not save blockrotation.txt", ex);
+        }
     }
 
     private static int setMob(CommandContext<FabricClientCommandSource> ctx) {
