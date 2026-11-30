@@ -61,6 +61,7 @@ public final class Worth {
 
     private static final Style LABEL = Style.EMPTY.withColor(0xFFFFFF).withItalic(false);
     private static final Style VALUE = Style.EMPTY.withColor(0x55FF55).withItalic(false);
+    private static final Style ICON = Style.EMPTY.withColor(0x555555).withItalic(false);
 
     // ------------------------------------------------------------------ loading
 
@@ -161,9 +162,11 @@ public final class Worth {
         if (idx >= 0) {
             lines.set(idx, replaceRange(lines.get(idx), templateStart, templateEnd, value));
         } else if (template != null) {
-            lines.add(replaceRange(template, templateStart, templateEnd, value));
+            lines.add(Math.min(1, lines.size()), replaceRange(template, templateStart, templateEnd, value));
         } else {
-            lines.add(Text.literal("Worth: ").setStyle(LABEL).append(Text.literal("$" + value).setStyle(VALUE)));
+            lines.add(Math.min(1, lines.size()), Text.literal("~").setStyle(ICON)
+                    .append(Text.literal("$").setStyle(VALUE))
+                    .append(Text.literal(" " + value).setStyle(LABEL)));
         }
     }
 
