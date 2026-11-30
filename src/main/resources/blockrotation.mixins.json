@@ -9,7 +9,8 @@
     "CryingObsidianParticlesMixin",
     "FakeSpawnerCullingMixin",
     "FakeMobNoHitMixin",
-    "SpawnerClickMixin"
+    "SpawnerClickMixin",
+    "ElytraDisguiseMixin"
   ],
   "injectors": {
     "defaultRequire": 1

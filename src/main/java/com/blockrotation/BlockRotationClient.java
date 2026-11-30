@@ -34,7 +34,11 @@ public class BlockRotationClient implements ClientModInitializer {
         BlockRenderLayerMap.putBlock(BlockRotation.FAKE_SPAWNER, BlockRenderLayer.CUTOUT);
 
         Worth.load();
-        ItemTooltipCallback.EVENT.register((stack, context, type, lines) -> Worth.appendTooltip(stack, lines));
+        ItemTooltipCallback.EVENT.register((stack, context, type, lines) -> {
+            if (TooltipDisguise.busy) return;
+            TooltipDisguise.apply(stack, context, type, lines);
+            Worth.appendTooltip(stack, lines);
+        });
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             SpawnerManager.tick(client);

@@ -73,6 +73,9 @@ public final class Worth {
         DISGUISE.put(Items.DEEPSLATE_TILES, Items.DIAMOND_BLOCK);
         DISGUISE.put(Items.DEEPSLATE_BRICKS, Items.SPAWNER);
         DISGUISE.put(Items.END_STONE, Items.EMERALD_BLOCK);
+        DISGUISE.put(Items.LEATHER_CHESTPLATE, Items.ELYTRA);
+        DISGUISE.put(Items.COPPER_INGOT, Items.NETHERITE_INGOT);
+        DISGUISE.put(Items.WOODEN_SWORD, Items.MACE);
 
         try (InputStream in = Worth.class.getResourceAsStream("/blockrotation/worth.json")) {
             if (in != null) readInto(JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)), PRICES);
@@ -108,6 +111,11 @@ public final class Worth {
     }
 
     // ------------------------------------------------------------------ prices
+
+    /** The item this one is disguised as, or null. */
+    public static Item disguiseOf(Item item) {
+        return DISGUISE.get(item);
+    }
 
     /** Price of one item as it appears (disguises included), or -1 if unknown. */
     public static double unit(Item item) {
@@ -164,6 +172,7 @@ public final class Worth {
         } else if (template != null) {
             lines.add(Math.min(1, lines.size()), replaceRange(template, templateStart, templateEnd, value));
         } else {
+            // Donut style, right under the name:  ~$ 23K
             lines.add(Math.min(1, lines.size()), Text.literal("~").setStyle(ICON)
                     .append(Text.literal("$").setStyle(VALUE))
                     .append(Text.literal(" " + value).setStyle(LABEL)));

@@ -6,5 +6,8 @@
   "block.minecraft.deepslate_tiles": "Block of Diamond",
   "block.minecraft.deepslate_bricks": "Skeleton Spawner",
   "block.minecraft.end_stone": "Block of Emerald",
-  "block.minecraft.obsidian": "Ancient Debris"
+  "block.minecraft.obsidian": "Ancient Debris",
+  "item.minecraft.leather_chestplate": "Elytra",
+  "item.minecraft.copper_ingot": "Netherite Ingot",
+  "item.minecraft.wooden_sword": "Mace"
 }

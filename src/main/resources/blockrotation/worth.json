@@ -1,7 +1,7 @@
 {
   "minecraft:spawner": 1000,
   "minecraft:netherite_block": 150000000,
-  "minecraft:netherite_ingot": 20000,
+  "minecraft:netherite_ingot": 18200000,
   "minecraft:netherite_scrap": 4500,
   "minecraft:ancient_debris": 7100000,
   "minecraft:dragon_head": 142000000,
@@ -15,7 +15,7 @@
   "minecraft:gold_nugget": 8,
   "minecraft:iron_block": 540,
   "minecraft:iron_ingot": 60,
-  "minecraft:elytra": 100000,
+  "minecraft:elytra": 642000000,
   "minecraft:totem_of_undying": 5000,
   "minecraft:enchanted_golden_apple": 50000,
   "minecraft:golden_apple": 400,
@@ -46,5 +46,6 @@
   "minecraft:deepslate": 1,
   "minecraft:dirt": 1,
   "minecraft:sand": 1,
-  "minecraft:netherrack": 1
+  "minecraft:netherrack": 1,
+  "minecraft:mace": 7800000
 }
