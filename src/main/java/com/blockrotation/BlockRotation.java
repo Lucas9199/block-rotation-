@@ -22,6 +22,9 @@ import net.minecraft.sound.BlockSoundGroup;
 public final class BlockRotation {
     private BlockRotation() {}
 
+    /** Master on/off switch (keybind in Controls > BlockRotation). Follows the built-in visuals pack. */
+    public static boolean enabled = true;
+
     /** The block that is drawn as a monster spawner. */
     public static final Block FAKE_SPAWNER = Blocks.DEEPSLATE_BRICKS;
 
@@ -30,6 +33,7 @@ public final class BlockRotation {
 
     /** Returns the sound group to play instead, or null to keep the real one. */
     public static BlockSoundGroup soundFor(Block block) {
+        if (!enabled) return null;
         if (block == Blocks.CRYING_OBSIDIAN)  return BlockSoundGroup.NETHERITE;
         if (block == Blocks.OBSIDIAN)         return BlockSoundGroup.ANCIENT_DEBRIS;
         if (block == Blocks.COBBLESTONE)      return BlockSoundGroup.GILDED_BLACKSTONE;

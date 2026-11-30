@@ -15,6 +15,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class CryingObsidianParticlesMixin {
     @Inject(method = "randomDisplayTick", at = @At("HEAD"), cancellable = true)
     private void blockrotation$noTears(BlockState state, World world, BlockPos pos, Random random, CallbackInfo ci) {
-        ci.cancel();
+        if (com.blockrotation.BlockRotation.enabled) ci.cancel();
     }
 }

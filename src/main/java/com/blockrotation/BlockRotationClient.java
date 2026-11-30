@@ -4,6 +4,10 @@ import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
+import net.fabricmc.fabric.api.resource.ResourcePackActivationType;
+import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
@@ -12,7 +16,13 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.BlockRenderLayerMap;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.option.KeyBinding;
+import net.minecraft.client.util.InputUtil;
+import net.minecraft.resource.ResourcePackManager;
+import net.minecraft.resource.ResourcePackProfile;
+import net.minecraft.util.Formatting;
 import net.minecraft.client.render.BlockRenderLayer;
 import net.minecraft.entity.EntityType;
 import net.minecraft.registry.Registries;
@@ -20,6 +30,7 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.math.BlockPos;
+import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -28,19 +39,54 @@ import java.util.Optional;
 public class BlockRotationClient implements ClientModInitializer {
     public static final Logger LOGGER = LoggerFactory.getLogger("blockrotation");
 
+    /** Controls > BlockRotation > Toggle BlockRotation. Unbound until you pick a key. */
+    private static KeyBinding toggleKey;
+
+    /** ON/OFF notice: small text in the top-left, just under Lunar's "FPS Boost" label. */
+    private static final int NOTICE_X = 4, NOTICE_Y = 46;   // GUI pixels; raise/lower NOTICE_Y to move it
+    private static final float NOTICE_SCALE = 0.75f;
+    private static final long NOTICE_MILLIS = 4000;         // long enough to still show after the reload
+    private static long noticeUntil;
+    private static boolean noticeOn;
+
     @Override
     public void onInitializeClient() {
         // The spawner texture has see-through gaps; draw the fake spawner in the cutout layer.
         BlockRenderLayerMap.putBlock(BlockRotation.FAKE_SPAWNER, BlockRenderLayer.CUTOUT);
 
+        // All the look/name swaps live in a built-in resource pack, so turning the mod off
+        // just switches that pack off (it also shows in Options > Resource Packs).
+        ResourceManagerHelper.registerBuiltinResourcePack(Identifier.of("blockrotation", "visuals"),
+                FabricLoader.getInstance().getModContainer("blockrotation").orElseThrow(),
+                Text.literal("BlockRotation"), ResourcePackActivationType.DEFAULT_ENABLED);
+
+        toggleKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.blockrotation.toggle",
+                InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN,
+                KeyBinding.Category.create(Identifier.of("blockrotation", "main"))));
+
+        HudElementRegistry.addLast(Identifier.of("blockrotation", "toggle_notice"), (context, tickCounter) -> {
+            if (System.currentTimeMillis() > noticeUntil) return;
+            MinecraftClient c = MinecraftClient.getInstance();
+            context.getMatrices().pushMatrix();
+            context.getMatrices().scale(NOTICE_SCALE, NOTICE_SCALE);
+            context.drawTextWithShadow(c.textRenderer, Text.literal("BlockRotation: " + (noticeOn ? "ON" : "OFF")),
+                    Math.round(NOTICE_X / NOTICE_SCALE), Math.round(NOTICE_Y / NOTICE_SCALE),
+                    noticeOn ? 0xFF55FF55 : 0xFFFF5555);
+            context.getMatrices().popMatrix();
+        });
+
         Worth.load();
         ItemTooltipCallback.EVENT.register((stack, context, type, lines) -> {
-            if (TooltipDisguise.busy) return;
+            if (TooltipDisguise.busy || !BlockRotation.enabled) return;
             TooltipDisguise.apply(stack, context, type, lines);
             Worth.appendTooltip(stack, lines);
         });
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            while (toggleKey.wasPressed()) toggle(client);
+            String pack = packId(client);
+            BlockRotation.enabled = pack == null || client.getResourcePackManager().getEnabledIds().contains(pack);
+            if (!BlockRotation.enabled && client.currentScreen instanceof FakeSpawnerScreen screen) screen.close();
             SpawnerManager.tick(client);
             if (client.currentScreen instanceof FakeSpawnerScreen screen) screen.refresh();
         });
@@ -67,6 +113,26 @@ public class BlockRotationClient implements ClientModInitializer {
                         })))
                 .then(ClientCommandManager.argument("mob", StringArgumentType.word())
                     .executes(BlockRotationClient::setMob))));
+    }
+
+    private static String packId(MinecraftClient client) {
+        for (ResourcePackProfile p : client.getResourcePackManager().getProfiles()) {
+            if (p.getId().contains("blockrotation")) return p.getId();
+        }
+        return null;
+    }
+
+    /** Switches the visuals pack (and with it every BlockRotation feature) on or off. */
+    private static void toggle(MinecraftClient client) {
+        String pack = packId(client);
+        if (pack == null) return;
+        ResourcePackManager manager = client.getResourcePackManager();
+        boolean turnOn = !manager.getEnabledIds().contains(pack);
+        if (turnOn) manager.enable(pack);
+        else manager.disable(pack);
+        client.options.refreshResourcePacks(manager); // saves the choice and reloads textures
+        noticeOn = turnOn;
+        noticeUntil = System.currentTimeMillis() + NOTICE_MILLIS;
     }
 
     private static int setMob(CommandContext<FabricClientCommandSource> ctx) {

@@ -26,7 +26,7 @@ public abstract class ElytraDisguiseMixin {
     private static void blockrotation$tunicToElytra(LivingEntity entity, BipedEntityRenderState state,
                                                     float tickProgress, ItemModelManager itemModelResolver,
                                                     CallbackInfo ci) {
-        if (state.equippedChestStack.isOf(Items.LEATHER_CHESTPLATE)) {
+        if (com.blockrotation.BlockRotation.enabled && state.equippedChestStack.isOf(Items.LEATHER_CHESTPLATE)) {
             state.equippedChestStack = blockrotation$ELYTRA;
         }
     }

@@ -123,6 +123,11 @@ public final class SpawnerManager {
             worldKey = world == null ? null : worldKey(client, world);
         }
         if (world == null || client.player == null) return;
+        if (!BlockRotation.enabled) {      // mod switched off: remove display mobs, pause loot
+            for (long key : new java.util.ArrayList<>(MOBS.keySet())) removeMob(key);
+            active = new HashSet<>();
+            return;
+        }
 
         ticks++;
         MOBS.values().removeIf(Entity::isRemoved);

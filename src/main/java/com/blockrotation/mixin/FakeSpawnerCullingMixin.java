@@ -19,7 +19,7 @@ public abstract class FakeSpawnerCullingMixin {
     @Inject(method = "shouldDrawSide", at = @At("HEAD"), cancellable = true)
     private static void blockrotation$showThroughSpawner(BlockState state, BlockState otherState, Direction side,
                                                       CallbackInfoReturnable<Boolean> cir) {
-        if (otherState.isOf(BlockRotation.FAKE_SPAWNER)) {
+        if (BlockRotation.enabled && otherState.isOf(BlockRotation.FAKE_SPAWNER)) {
             cir.setReturnValue(true);
         }
     }

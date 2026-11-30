@@ -17,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class SkullTypeMixin {
     @Inject(method = "getSkullType", at = @At("RETURN"), cancellable = true)
     private void blockrotation$zombieToDragon(CallbackInfoReturnable<SkullBlock.SkullType> cir) {
-        if (cir.getReturnValue() == SkullBlock.Type.ZOMBIE) {
+        if (com.blockrotation.BlockRotation.enabled && cir.getReturnValue() == SkullBlock.Type.ZOMBIE) {
             cir.setReturnValue(SkullBlock.Type.DRAGON);
         }
     }

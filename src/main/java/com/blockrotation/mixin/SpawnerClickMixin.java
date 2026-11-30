@@ -29,7 +29,7 @@ public abstract class SpawnerClickMixin {
     private void blockrotation$spawnerClick(ClientPlayerEntity player, Hand hand, BlockHitResult hit,
                                          CallbackInfoReturnable<ActionResult> cir) {
         MinecraftClient client = MinecraftClient.getInstance();
-        if (hand != Hand.MAIN_HAND || client.world == null) return;
+        if (!BlockRotation.enabled || hand != Hand.MAIN_HAND || client.world == null) return;
         BlockPos pos = hit.getBlockPos();
         if (!client.world.getBlockState(pos).isOf(BlockRotation.FAKE_SPAWNER)) return;
 
