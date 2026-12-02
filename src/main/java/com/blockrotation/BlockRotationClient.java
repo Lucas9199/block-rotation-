@@ -5,8 +5,6 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
-import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
-import net.fabricmc.fabric.api.resource.ResourcePackActivationType;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
@@ -20,8 +18,6 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
-import net.minecraft.resource.ResourcePackManager;
-import net.minecraft.resource.ResourcePackProfile;
 import net.minecraft.util.Formatting;
 import net.minecraft.client.render.BlockRenderLayer;
 import net.minecraft.entity.EntityType;
@@ -54,12 +50,8 @@ public class BlockRotationClient implements ClientModInitializer {
         // The spawner texture has see-through gaps; draw the fake spawner in the cutout layer.
         BlockRenderLayerMap.putBlock(BlockRotation.FAKE_SPAWNER, BlockRenderLayer.CUTOUT);
 
-        // All the look/name swaps live in a built-in resource pack, so turning the mod off
-        // just switches that pack off (it also shows in Options > Resource Packs).
-        ResourceManagerHelper.registerBuiltinResourcePack(Identifier.of("blockrotation", "visuals"),
-                FabricLoader.getInstance().getModContainer("blockrotation").orElseThrow(),
-                Text.literal("BlockRotation"), ResourcePackActivationType.DEFAULT_ENABLED);
-
+        // The look/name swaps (resourcepacks/visuals in the jar) are added straight into the
+        // game's resources while ON (see VisualsPackMixin); they never show as a resource pack.
         loadEnabled();
         toggleKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.blockrotation.toggle",
                 InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN,
@@ -84,9 +76,9 @@ public class BlockRotationClient implements ClientModInitializer {
         });
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            if (!synced) {                     // first tick: make the pack match the saved on/off setting
+            if (!synced) {                     // first tick: make the visuals match the saved on/off setting
                 synced = true;
-                applyPack(client);
+                applyVisuals(client);
             }
             while (toggleKey.wasPressed()) toggle(client);
             if (!BlockRotation.enabled && client.currentScreen instanceof FakeSpawnerScreen screen) screen.close();
@@ -120,39 +112,16 @@ public class BlockRotationClient implements ClientModInitializer {
 
     private static boolean synced;
 
-    /** The built-in "visuals" pack (textures, item looks, names). */
-    private static String packId(MinecraftClient client) {
-        for (ResourcePackProfile p : client.getResourcePackManager().getProfiles()) {
-            String id = p.getId();
-            if (id.equals("blockrotation:visuals")) return id;
-        }
-        for (ResourcePackProfile p : client.getResourcePackManager().getProfiles()) {
-            String id = p.getId();
-            if (id.contains("blockrotation") && id.contains("visuals")) return id;
-        }
-        StringBuilder all = new StringBuilder();
-        for (ResourcePackProfile p : client.getResourcePackManager().getProfiles()) all.append(p.getId()).append(", ");
-        LOGGER.warn("BlockRotation visuals pack not found. Packs: {}", all);
-        return null;
+    /** Reloads resources if the visuals currently loaded don't match BlockRotation.enabled. */
+    private static void applyVisuals(MinecraftClient client) {
+        if (VisualsPack.loaded != BlockRotation.enabled) client.reloadResources();
     }
 
-    /** Turns the visuals pack on/off to match BlockRotation.enabled, reloading only if it changed. */
-    private static void applyPack(MinecraftClient client) {
-        String pack = packId(client);
-        if (pack == null) return;
-        ResourcePackManager manager = client.getResourcePackManager();
-        boolean isOn = manager.getEnabledIds().contains(pack);
-        if (isOn == BlockRotation.enabled) return;
-        if (BlockRotation.enabled) manager.enable(pack);
-        else manager.disable(pack);
-        client.options.refreshResourcePacks(manager); // saves the pack list and reloads textures
-    }
-
-    /** Switches every BlockRotation feature (and its visuals pack) on or off. */
+    /** Switches every BlockRotation feature (and its look/name swaps) on or off. */
     private static void toggle(MinecraftClient client) {
         BlockRotation.enabled = !BlockRotation.enabled;
         saveEnabled();
-        applyPack(client);
+        applyVisuals(client);
         if (client.worldRenderer != null) client.worldRenderer.reload(); // redraw blocks right away
         noticeOn = BlockRotation.enabled;
         noticeUntil = System.currentTimeMillis() + NOTICE_MILLIS;

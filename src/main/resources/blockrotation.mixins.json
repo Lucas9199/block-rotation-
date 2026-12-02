@@ -14,7 +14,8 @@
     "ArmorFeatureSwapMixin",
     "ElytraFeatureSwapMixin",
     "CapeFeatureSwapMixin",
-    "DisguiseRarityMixin"
+    "DisguiseRarityMixin",
+    "VisualsPackMixin"
   ],
   "injectors": {
     "defaultRequire": 1
