@@ -15,7 +15,8 @@
     "ElytraFeatureSwapMixin",
     "CapeFeatureSwapMixin",
     "DisguiseRarityMixin",
-    "VisualsPackMixin"
+    "VisualsPackMixin",
+    "CopperArmorGlintMixin"
   ],
   "injectors": {
     "defaultRequire": 1

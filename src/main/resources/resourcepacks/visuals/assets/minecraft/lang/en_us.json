@@ -9,5 +9,9 @@
   "block.minecraft.obsidian": "Ancient Debris",
   "item.minecraft.leather_chestplate": "Elytra",
   "item.minecraft.copper_ingot": "Netherite Ingot",
-  "item.minecraft.wooden_sword": "Mace"
+  "item.minecraft.wooden_sword": "Mace",
+  "item.minecraft.copper_helmet": "Netherite Helmet",
+  "item.minecraft.copper_chestplate": "Netherite Chestplate",
+  "item.minecraft.copper_leggings": "Netherite Leggings",
+  "item.minecraft.copper_boots": "Netherite Boots"
 }

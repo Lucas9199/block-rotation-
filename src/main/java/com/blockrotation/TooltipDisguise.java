@@ -30,13 +30,21 @@ public final class TooltipDisguise {
         List<Text> real;
         busy = true;
         try {
-            real = new ItemStack(target).getTooltip(context, MinecraftClient.getInstance().player, type);
+            real = DisguiseStacks.display(stack.getItem()).getTooltip(context, MinecraftClient.getInstance().player, type);
         } finally {
             busy = false;
         }
         if (real.isEmpty()) return;
 
         if (!stack.contains(DataComponentTypes.CUSTOM_NAME)) lines.set(0, real.get(0));
+
+        // enchantments: show the real item's (e.g. Protection IV ... Mending) right under the name
+        List<Text> realEnchants = new ArrayList<>();
+        for (int i = 1; i < real.size(); i++) if (isEnchantment(real.get(i))) realEnchants.add(real.get(i));
+        if (!realEnchants.isEmpty()) {
+            for (int i = lines.size() - 1; i >= 1; i--) if (isEnchantment(lines.get(i))) lines.remove(i);
+            lines.addAll(Math.min(1, lines.size()), realEnchants);
+        }
 
         // remove the fake item's attribute section, remember where it was
         int insertAt = -1;
@@ -63,6 +71,10 @@ public final class TooltipDisguise {
         if (section.isEmpty()) return;
         int at = insertAt >= 0 ? Math.min(insertAt, lines.size()) : lines.size();
         lines.addAll(at, section);
+    }
+
+    private static boolean isEnchantment(Text line) {
+        return line.getContent() instanceof TranslatableTextContent tr && tr.getKey().startsWith("enchantment.");
     }
 
     private static boolean isAttribute(Text line) {

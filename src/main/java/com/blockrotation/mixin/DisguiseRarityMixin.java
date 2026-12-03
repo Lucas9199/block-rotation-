@@ -23,6 +23,7 @@ public abstract class DisguiseRarityMixin {
         if (!BlockRotation.enabled) return;
         Item target = Worth.disguiseOf(((ItemStack) (Object) this).getItem());
         if (target == null || !MinecraftClient.getInstance().isOnThread()) return;
-        cir.setReturnValue(new ItemStack(target).getRarity());
+        // copper armor copies an enchanted netherite piece, so its name is cyan like real enchanted netherite
+        cir.setReturnValue(com.blockrotation.DisguiseStacks.display(((ItemStack) (Object) this).getItem()).getRarity());
     }
 }

@@ -76,6 +76,10 @@ public final class Worth {
         DISGUISE.put(Items.LEATHER_CHESTPLATE, Items.ELYTRA);
         DISGUISE.put(Items.COPPER_INGOT, Items.NETHERITE_INGOT);
         DISGUISE.put(Items.WOODEN_SWORD, Items.MACE);
+        DISGUISE.put(Items.COPPER_HELMET, Items.NETHERITE_HELMET);
+        DISGUISE.put(Items.COPPER_CHESTPLATE, Items.NETHERITE_CHESTPLATE);
+        DISGUISE.put(Items.COPPER_LEGGINGS, Items.NETHERITE_LEGGINGS);
+        DISGUISE.put(Items.COPPER_BOOTS, Items.NETHERITE_BOOTS);
 
         try (InputStream in = Worth.class.getResourceAsStream("/blockrotation/worth.json")) {
             if (in != null) readInto(JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)), PRICES);
@@ -164,7 +168,11 @@ public final class Worth {
         }
 
         double u = unit(item);
-        if (u < 0) return;
+        if (u < 0) {
+            // no price known for what it looks like: hide Donut's line so the real (copper) price never shows
+            if (idx >= 0 && disguised) lines.remove(idx);
+            return;
+        }
         String value = format(u * stack.getCount());
 
         if (idx >= 0) {
